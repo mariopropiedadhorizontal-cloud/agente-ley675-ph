@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Asistente IA - Ley 675 PH Residencial</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        /* Contenedor principal */
+        .app-container {
+            max-width: 650px;
+            width: 100%;
+            background: #f8fafc;
+            border-radius: 2rem;
+            box-shadow: 0 25px 45px -12px rgba(0,0,0,0.4);
+            overflow: hidden;
+        }
+
+        /* Header */
+        .app-header {
+            background: #0f172a;
+            padding: 1.2rem 1.5rem;
+            color: white;
+            text-align: center;
+        }
+        .app-header h1 {
+            font-size: 1.7rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .app-header p {
+            font-size: 0.85rem;
+            opacity: 0.8;
+            margin-top: 5px;
+        }
+        .badge-ia {
+            background: #3b82f6;
+            padding: 4px 10px;
+            border-radius: 40px;
+            font-size: 0.7rem;
+            font-weight: bold;
+        }
+
+        /* contador preguntas */
+        .counter-area {
+            background: #e2e8f0;
+            padding: 8px 20px;
+            display: flex;
+            justify-content: space-between;
+            font-weight: 600;
+            color: #1e293b;
+            font-size: 0.85rem;
+            border-bottom: 1px solid #cbd5e1;
+            flex-wrap: wrap;
+        }
+        .counter-warning {
+            color: #dc2626;
+            font-weight: bold;
+        }
+
+        /* chat */
+        .chat-container {
+            height: 420px;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            background: #ffffff;
+        }
+
+        .message {
+            display: flex;
+            flex-direction: column;
+            max-width: 85%;
+            animation: fadeIn 0.2s ease;
+        }
+        .user-message {
+            align-self: flex-end;
+        }
+        .bot-message {
+            align-self: flex-start;
+        }
+        .bubble {
+            padding: 12px 16px;
+            border-radius: 24px;
+            line-height: 1.45;
+            font-size: 0.95rem;
+            word-wrap: break-word;
+        }
+        .user-message .bubble {
+            background: #2563eb;
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+        .bot-message .bubble {
+            background: #f1f5f9;
+            color: #0f172a;
+            border-bottom-left-radius: 4px;
+            box-shadow: 0 1px 1px rgba(0,0,0,0.05);
+        }
+        .timestamp {
+            font-size: 0.7rem;
+            margin: 4px 8px 0;
+            color: #64748b;
+        }
+
+        /* input area */
+        .input-area {
+            background: white;
+            border-top: 1px solid #e2e8f0;
+            padding: 16px 20px;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .input-area input {
+            flex: 1;
+            border: 1px solid #cbd5e1;
+            border-radius: 60px;
+            padding: 12px 18px;
+            font-size: 0.95rem;
+            outline: none;
+            min-width: 120px;
+        }
+        .input-area input:focus {
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 2px rgba(59,130,246,0.2);
+        }
+        .input-area button {
+            border: none;
+            color: white;
+            width: 44px;
+            height: 44px;
+            border-radius: 60px;
+            cursor: pointer;
+            transition: 0.2s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+        }
+        .input-area button:disabled {
+            background: #94a3b8;
+            cursor: not-allowed;
+        }
+        #sendBtn {
+            background: #0f172a;
+        }
+        /* Botón juego NUEVO: verde claro */
+        #gameBtn {
+            background: #86efac;  /* verde claro */
+            color: #065f46;
+            width: auto;
+            padding: 0 16px;
+            gap: 6px;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+        #gameBtn:hover {
+            background: #4ade80;
+        }
+        .reset-btn {
+            background: #475569;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px);}
+            to { opacity: 1; transform: translateY(0);}
+        }
+        footer {
+            font-size: 0.7rem;
+            text-align: center;
+            padding: 12px;
+            background: #f1f5f9;
+            color: #334155;
+        }
+
+        /* ========== ESTILOS DEL MODAL ========== */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.8);
+            backdrop-filter: blur(4px);
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            background: white;
+            width: 90%;
+            max-width: 500px;
+            max-height: 80%;
+            border-radius: 28px;
+            overflow: hidden;
+            box-shadow: 0 20px 35px rgba(0,0,0,0.3);
+            display: flex;
+            flex-direction: column;
+            animation: modalFadeIn 0.2s ease;
+        }
+        @keyframes modalFadeIn {
+            from { opacity: 0; transform: scale(0.95);}
+            to { opacity: 1; transform: scale(1);}
+        }
+        .modal-header {
+            background: #0f172a;
+            color: white;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .modal-header h3 {
+            font-size: 1.2rem;
+        }
+        .close-modal {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 28px;
+            cursor: pointer;
+            line-height: 1;
+            padding: 0 8px;
+        }
+        .modal-body {
+            flex: 1;
+            padding: 0;
+            overflow-y: auto;
+            background: #f9f9f9;
+            min-height: 300px;
+        }
+        .modal-body iframe {
+            width: 100%;
+            height: 450px;
+            border: none;
+        }
+        @media (max-width: 550px) {
+            .message { max-width: 95%; }
+            #gameBtn span.mobile-hide {
+                display: inline;
+            }
+            .modal-body iframe {
+                height: 380px;
+            }
+        }
+        /* para móviles muy pequeños */
+        @media (max-width: 480px) {
+            #gameBtn span.mobile-hide {
+                display: none;
+            }
+            #gameBtn {
+                padding: 0 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="app-container">
+    <div class="app-header">
+        <h1>🏢 Asistente Ley 675 <span class="badge-ia">IA + PH</span></h1>
+        <p>Resuelve dudas sobre Propiedad Horizontal Residencial · Educativo práctico</p>
+    </div>
+    <div class="counter-area">
+        <span>📋 Preguntas realizadas: <span id="questionCount">0</span> / <span id="maxQuestions">15</span></span>
+        <span id="warningMsg" class="counter-warning"></span>
+    </div>
+    <div class="chat-container" id="chatContainer">
+        <div class="message bot-message">
+            <div class="bubble">✨ ¡Hola! Soy tu asistente experto en <strong>Ley 675 de 2001</strong>. Pregúntame sobre bienes comunes, asambleas, cuotas, administrador, sanciones, coeficientes y más.<br><br>🎮 Abajo está el botón VERDE para abrir el juego educativo sin salir del chat. Tenemos 15 preguntas por sesión. ¡Empieza!</div>
+        </div>
+    </div>
+    <div class="input-area">
+        <input type="text" id="userInput" placeholder="Ej: ¿qué son los bienes comunes? , gastos, imprevistos..." autocomplete="off">
+        <button id="sendBtn" title="Enviar pregunta">➤</button>
+        <button id="gameBtn" class="game-btn" title="Abrir juego Ley 675">🎮 <span class="mobile-hide">Juego</span></button>
+        <button id="resetChatBtn" class="reset-btn" title="Reiniciar conversación">⟳</button>
+    </div>
+    <footer>Basado en Ley 675/2001 · máximo 15 preguntas · Juego modal integrado</footer>
+</div>
+
+<!-- MODAL EMERGENTE -->
+<div id="gameModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>🎮 Juego Interactivo - Ley 675 PH</h3>
+            <button class="close-modal" id="closeModalBtn">&times;</button>
+        </div>
+        <div class="modal-body">
+            <iframe id="gameIframe" src=""></iframe>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ======================== BASE DE CONOCIMIENTO ========================
+    function getAnswer(questionText) {
+        let q = questionText.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        
+        if (q.includes("bienes comunes") || (q.includes("comunes") && (q.includes("que son") || q.includes("definicion")))) {
+            return "📌 Los bienes comunes son partes del edificio o conjunto que pertenecen en proindiviso a todos los propietarios. Facilitan la existencia, seguridad y uso de los bienes privados (Art. 3). Ejemplos: cimientos, fachadas, circulaciones, zonas verdes. Son inalienables e indivisibles separadamente.";
+        }
+        if (q.includes("fondo de imprevistos") || q.includes("fondo imprevistos")) {
+            return "💰 El Fondo de Imprevistos se constituye con un recargo no inferior al 1% sobre el presupuesto anual. Atiende obligaciones imprevistas. La asamblea puede suspenderlo si alcanza el 50% del presupuesto anual (Art. 35).";
+        }
+        if (q.includes("que es propiedad horizontal") || (q.includes("propiedad horizontal") && q.includes("definicion"))) {
+            return "🏢 Propiedad horizontal: sistema jurídico que regula el sometimiento a PH de un edificio o conjunto. Crea bienes privados y comunes, y una persona jurídica para su administración (Art. 3 y 4).";
+        }
+        if (q.includes("ley 675") || q.includes("que es la ley 675")) {
+            return "📜 La Ley 675 de 2001 es el régimen legal de propiedad horizontal en Colombia. Deroga leyes anteriores y regula desde constitución, administración, sanciones, hasta unidades inmobiliarias cerradas.";
+        }
+        if (q.includes("coeficientes de copropiedad") || q.includes("coeficiente copropiedad")) {
+            return "📊 Coeficientes: índices que determinan participación en bienes comunes, porcentaje de voto en asamblea y contribución a expensas. Se calculan con área privada construida (Art. 25-26).";
+        }
+        if ((q.includes("asamblea") && q.includes("administrador") && q.includes("quien manda")) || (q.includes("manda") && (q.includes("asamblea") || q.includes("administrador")))) {
+            return "⚖️ La Asamblea General es el órgano máximo de dirección (Art. 38). El administrador es su representante legal y ejecuta decisiones. La Asamblea nombra y remueve al administrador.";
+        }
+        if (q.includes("funciones del administrador") || (q.includes("administrador") && q.includes("funciones"))) {
+            return "👔 El administrador convoca asambleas, lleva contabilidad, cobra expensas, representa legalmente, expide paz y salvo, y ejecuta sanciones (Art. 51).";
+        }
+        if (q.includes("consejo de administración") && (q.includes("que hace") || q.includes("funciones"))) {
+            return "📌 El consejo de administración es obligatorio en conjuntos comerciales/mixtos con más de 30 bienes. En residencial es potestativo. Toma decisiones para cumplir los fines de la persona jurídica (Art. 53-55).";
+        }
+        if (q.includes("revisor fiscal") && (q.includes("que hace") || q.includes("funciones"))) {
+            return "🔍 El Revisor Fiscal es obligatorio en conjuntos de uso comercial/mixto. Controla las operaciones financieras, debe ser contador público. En residencial puede haberlo si decide asamblea (Art. 56-57).";
+        }
+        if (q.includes("aprueba el presupuesto") || (q.includes("presupuesto") && q.includes("aprueba"))) {
+            return "📆 La Asamblea General aprueba el presupuesto anual y las cuotas ordinarias/extraordinarias (Art. 38 numeral 4). El administrador lo somete a consideración.";
+        }
+        if (q.includes("no pago administración") || q.includes("incumplimiento pago expensas") || q.includes("pasa si no pago")) {
+            return "⚠️ El retardo en pago de expensas causa intereses de mora (1.5 veces interés bancario). Se puede publicar lista de morosos y la asamblea puede imponer sanciones. Además existe proceso ejecutivo (Art. 30 y 48).";
+        }
+        if (q.includes("convocan asambleas") || q.includes("convocatoria asamblea")) {
+            return "📢 El administrador convoca con mínimo 15 días calendario. Extraordinaria cuando lo pida 1/5 de coeficientes o el consejo. Se debe enviar comunicación a cada propietario (Art. 39).";
+        }
+        if (q.includes("quorum") || q.includes("quórum")) {
+            return "👥 Quórum general: más de la mitad de coeficientes. Mayoría simple: mitad+1 de presentes. Mayorías calificadas (70% del total) para cambios importantes como desafectación o reformas (Art. 45-46).";
+        }
+        if (q.includes("decisiones requieren mayoría") || q.includes("mayoría calificada")) {
+            return "✅ Mayoría calificada del 70% se necesita para: desafectar bienes comunes, reformas, expensas extraordinarias altas, liquidación, cambio de destinación (Art. 46).";
+        }
+        if (q.includes("gastos comunes") || (q.includes("expensas") && q.includes("comunes"))) {
+            return "💸 Expensas comunes necesarias: administración, mantenimiento, servicios esenciales. Las no necesarias requieren mayoría calificada. Los propietarios deben contribuir según coeficientes (Art. 29).";
+        }
+        if (q.includes("gastos") && !q.includes("comunes")) {
+            return "💰 Los gastos en PH se dividen en expensas necesarias (esenciales para conservación) y expensas no necesarias (requieren 70% de aprobación). El fondo de imprevistos cubre obligaciones inesperadas.";
+        }
+        if (q.includes("imprevistos")) {
+            return "⚠️ Fondo de imprevistos: destinado a gastos no planeados. Se nutre con mínimo 1% del presupuesto anual. La asamblea puede decidir su uso (Art. 35).";
+        }
+        if (q.includes("funciones") && !q.includes("administrador") && !q.includes("consejo")) {
+            return "🔧 Las funciones principales de la asamblea: nombrar administrador, aprobar presupuesto, reformar reglamento, decidir reconstrucción y sanciones (Art. 38).";
+        }
+        if (q.includes("sanciones") || q.includes("multas")) {
+            return "⚡ Sanciones no pecuniarias: publicación de infractores, multas sucesivas (hasta 10 veces expensas mensuales), restricción de bienes comunes no esenciales. Debe haber debido proceso (Art. 59-60).";
+        }
+        if (q.includes("unidades inmobiliarias cerradas")) {
+            return "🏘️ UIC: conjuntos con acceso restringido, áreas comunes de circulación, recreación. Se rigen por la Ley 675 y requieren 80% de propietarios para constituirse (Art. 63-64).";
+        }
+        return "📘 No logro identificar tu duda específica. Pregúntame sobre: bienes comunes, coeficientes, fondo de imprevistos, asambleas, quorum, funciones del administrador, sanciones, gastos, convocatorias o la ley 675. ¡Estoy para ayudarte!";
+    }
+
+    // -------------------- lógica de límite y modal --------------------
+    let questionCounter = 0;
+    const MAX_QUESTIONS = 15;
+    let isBlocked = false;
+
+    const chatContainer = document.getElementById('chatContainer');
+    const userInput = document.getElementById('userInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const gameBtn = document.getElementById('gameBtn');
+    const resetChatBtn = document.getElementById('resetChatBtn');
+    const questionCountSpan = document.getElementById('questionCount');
+    const warningMsgSpan = document.getElementById('warningMsg');
+
+    // Elementos del modal
+    const modal = document.getElementById('gameModal');
+    const closeModalBtn = document.getElementById('closeModalBtn');
+    const gameIframe = document.getElementById('gameIframe');
+
+    function updateCounterUI() {
+        questionCountSpan.innerText = questionCounter;
+        if (questionCounter >= MAX_QUESTIONS) {
+            warningMsgSpan.innerText = "🚫 Límite alcanzado. Reinicia la conversación o prueba el juego.";
+            sendBtn.disabled = true;
+            userInput.disabled = true;
+            isBlocked = true;
+        } else {
+            sendBtn.disabled = false;
+            userInput.disabled = false;
+            isBlocked = false;
+            warningMsgSpan.innerText = "";
+        }
+    }
+
+    function addMessage(text, isUser) {
+        const messageDiv = document.createElement('div');
+        messageDiv.className = `message ${isUser ? 'user-message' : 'bot-message'}`;
+        const bubble = document.createElement('div');
+        bubble.className = 'bubble';
+        bubble.innerText = text;
+        const timeSpan = document.createElement('div');
+        timeSpan.className = 'timestamp';
+        const now = new Date();
+        timeSpan.innerText = now.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+        messageDiv.appendChild(bubble);
+        messageDiv.appendChild(timeSpan);
+        chatContainer.appendChild(messageDiv);
+        chatContainer.scrollTop = chatContainer.scrollHeight;
+    }
+
+    function handleUserQuestion() {
+        if (isBlocked) {
+            addMessage("❌ Has alcanzado el límite de 15 preguntas en esta sesión. Presiona ⟳ para reiniciar.", false);
+            return;
+        }
+        let question = userInput.value.trim();
+        if (question === "") return;
+        
+        questionCounter++;
+        updateCounterUI();
+        
+        addMessage(question, true);
+        const answer = getAnswer(question);
+        addMessage(answer, false);
+        
+        userInput.value = "";
+        if (questionCounter >= MAX_QUESTIONS) {
+            addMessage("🔒 Límite de 15 preguntas alcanzado. Reinicia con el botón ⟳ si quieres más consultas.", false);
+        }
+    }
+
+    function resetConversation() {
+        chatContainer.innerHTML = '';
+        questionCounter = 0;
+        isBlocked = false;
+        sendBtn.disabled = false;
+        userInput.disabled = false;
+        updateCounterUI();
+        const welcomeDiv = document.createElement('div');
+        welcomeDiv.className = 'message bot-message';
+        welcomeDiv.innerHTML = '<div class="bubble">✨ Sesión reiniciada. Puedes hacer otras 15 preguntas. También puedes abrir el juego (botón verde).</div><div class="timestamp">' + new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}) + '</div>';
+        chatContainer.appendChild(welcomeDiv);
+        userInput.value = "";
+    }
+
+    // Abrir modal con el juego
+    function openGameModal() {
+        // Cargar el juego en el iframe (misma carpeta)
+        gameIframe.src = "4_juego_Ley_675_PH_DS.html";
+        modal.style.display = "flex";
+        addMessage("🎮 Abriste el juego interactivo. Cuando termines, cierra la ventana con la X para volver al chat.", false);
+    }
+
+    function closeModal() {
+        modal.style.display = "none";
+        gameIframe.src = ""; // Limpiar para detener posible audio
+    }
+
+    // Eventos
+    sendBtn.addEventListener('click', handleUserQuestion);
+    userInput.addEventListener('keypress', (e) => { if(e.key === 'Enter') handleUserQuestion(); });
+    resetChatBtn.addEventListener('click', resetConversation);
+    gameBtn.addEventListener('click', openGameModal);
+    closeModalBtn.addEventListener('click', closeModal);
+    window.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+
+    updateCounterUI();
+</script>
+</body>
+</html>

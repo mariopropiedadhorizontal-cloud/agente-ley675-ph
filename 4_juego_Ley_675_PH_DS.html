@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Juego PH — Verdadero / Falso (Funciones y órganos)</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root{
+      --verde-claro: #b6e7b0;
+      --verde-borde: #66bb6a;
+      --rojo-claro: #f7b6b6;
+      --rojo-borde: #e57373;
+      --fondo: #e8f5e9; /* Verde claro pastel */
+      --card: #ffffff;
+    }
+    body{
+      background:var(--fondo);
+      font-family:system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      margin:0;
+      padding:1rem;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+    .game-container{
+      max-width: 900px;
+      width: 100%;
+      border: 2px solid var(--verde-borde);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.1);
+      background: var(--card);
+    }
+    .game-card{
+      padding:1.25rem;
+    }
+    .question{
+      min-height:88px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      text-align:center
+    }
+    .btn-verde{
+      background:var(--verde-claro);
+      border-color:var(--verde-borde);
+      color:#0a380a;
+      font-weight:600
+    }
+    .btn-rojo{
+      background:var(--rojo-claro);
+      border-color:var(--rojo-borde);
+      color:#5b0000;
+      font-weight:600
+    }
+    .btn-marco{
+      border:2px solid #ccc;
+      border-radius:10px;
+      padding:0.5rem 1rem;
+      transition:all .2s
+    }
+    .btn-marco:hover{
+      transform:scale(1.05);
+      box-shadow:0 0 5px rgba(0,0,0,0.2)
+    }
+    .small-muted{
+      font-size:0.85rem;
+      color:#6c757d
+    }
+    .chart-container {
+      max-width: 400px;
+      margin: 0 auto;
+    }
+    canvas{
+      max-width:100%;
+      height:auto
+    }
+    .footer-text {
+      margin-top: 1rem;
+      font-size: 0.9rem;
+      color: #6c757d;
+      text-align: center;
+      font-weight: 600;
+    }
+    @media (max-width:576px){
+      .game-card{padding:1rem}
+      .question{font-size:1rem}
+      .chart-container {
+        max-width: 300px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="game-container">
+    <div class="game-card">
+      <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center mb-3 text-center text-sm-start">
+        <h2 class="h5 mb-0">Verdadero / Falso — ¿Es función de este órgano?</h2>
+        <div class="small-muted">Responde rápido y aprende — Al final verás una gráfica</div>
+      </div>
+
+      <div id="panel-juego">
+        <div class="mb-3 question border rounded p-3 bg-light">
+          <p id="texto-pregunta" class="fs-5 mb-0"></p>
+        </div>
+
+        <div class="d-flex flex-column flex-sm-row gap-3 mb-3">
+          <button id="btn-verdadero" class="btn btn-verde flex-grow-1 py-2">VERDADERO</button>
+          <button id="btn-falso" class="btn btn-rojo flex-grow-1 py-2">FALSO</button>
+        </div>
+
+        <div id="feedback" class="mb-3 text-center"></div>
+
+        <div class="d-flex justify-content-between align-items-center flex-wrap small-muted mb-3">
+          <div>Pregunta <span id="indice">0</span> / <span id="total">0</span></div>
+          <div>Aciertos: <span id="aciertos">0</span> — Errores: <span id="errores">0</span></div>
+        </div>
+
+        <div class="mt-3 d-flex flex-column flex-sm-row justify-content-center gap-2">
+          <button id="btn-finalizar" class="btn-marco btn btn-outline-secondary">Finalizar</button>
+          <button id="btn-reiniciar" class="btn btn-success btn-marco">Jugar de nuevo</button>
+          <button id="btn-salir" class="btn btn-danger btn-marco">Salir</button>
+        </div>
+        
+        <div class="footer-text">Mario Bejarano – ProAdFin</div>
+      </div>
+
+      <div id="panel-resultados" class="d-none text-center mt-4">
+        <h3 class="h6">Resultados</h3>
+        <p id="resumen" class="mb-2"></p>
+        <div class="d-flex justify-content-center mb-3 chart-container">
+          <canvas id="grafica"></canvas>
+        </div>
+        <div class="fw-semibold mt-2">Mario Bejarano – ProAdFin</div>
+        <button id="volver" class="btn btn-primary mt-3">Volver al juego</button>
+      </div>
+
+      <div id="panel-salida" class="d-none text-center mt-4">
+        <h3 class="h6">Gracias por jugar</h3>
+        <p class="small-muted">Gracias por usar este juego educativo sobre Propiedad Horizontal.</p>
+        <div class="fw-semibold">Mario Bejarano – ProAdFin</div>
+        <button id="salir-cerrar" class="btn btn-secondary mt-3">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const banco = [
+      {txt: 'La asamblea puede nombrar y remover al administrador cuando no existe consejo.', resp: true, explain: 'La asamblea es el órgano de dirección y puede nombrar y remover al administrador.', art: 'Art. 38'},
+      {txt: 'El consejo de administración decide válidamente sin quórum alguno (presencia no necesaria).', resp: false, explain: 'El consejo delibera y decide con la presencia y votos de la mayoría de sus miembros; el quórum sí importa.', art: 'Art. 54'},
+      {txt: 'El administrador puede disponer libremente del fondo de imprevistos sin autorización de la asamblea.', resp: false, explain: 'La disposición del fondo de imprevistos requiere aprobación; no es decisión unilateral del administrador.', art: 'Art. 35'},
+      {txt: 'Corresponde a la asamblea fijar la remuneración del administrador.', resp: true, explain: 'La asamblea puede fijar la remuneración del administrador en el presupuesto.', art: 'Art. 38'},
+      {txt: 'En conjuntos comerciales el Revisor Fiscal es obligatorio.', resp: true, explain: 'En conjuntos de uso comercial o mixto es obligatoria la figura del Revisor Fiscal.', art: 'Art. 56'},
+      {txt: 'La alcaldía local puede autorizar la desafectación de bienes comunes con voto del 70% de coeficientes.', resp: true, explain: 'La desafectación de bienes comunes no esenciales requiere autorización municipal y voto del 70%.', art: 'Arts. 20-21'},
+      {txt: 'El propietario sancionado tiene un mes para impugnar la sanción desde su notificación.', resp: true, explain: 'El plazo para impugnar la sanción es de un mes.', art: 'Art. 62'},
+      {txt: 'Corresponde al comité de convivencia nombrar y remover al administrador.', resp: false, explain: 'Esa función corresponde a la asamblea, no al comité.', art: 'Art. 38'},
+      {txt: 'Los reglamentos pueden contravenir normas urbanísticas si así lo decide la asamblea.', resp: false, explain: 'Los reglamentos deben ajustarse a la normatividad.', art: 'Art. 2'},
+      {txt: 'La asamblea puede delegar funciones en el consejo cuando la ley o el reglamento lo permita.', resp: true, explain: 'La asamblea puede delegar funciones si la ley lo permite.', art: 'Art. 38'},
+      {txt: 'El consejo en edificios comerciales con más de 30 unidades es obligatorio.', resp: true, explain: 'El consejo es obligatorio en esos edificios.', art: 'Art. 53'},
+      {txt: 'El administrador no tiene responsabilidad en ejecutar sanciones por incumplimientos no pecuniarios.', resp: false, explain: 'Sí, debe hacer efectivas las sanciones.', art: 'Art. 61'},
+      {txt: 'Corresponde a la asamblea aprobar el presupuesto anual y los gastos comunes.', resp: true, explain: 'La asamblea aprueba presupuesto y expensas.', art: 'Arts. 29 y 36'},
+      {txt: 'El Revisor Fiscal puede ser propietario en el mismo edificio comercial.', resp: false, explain: 'No puede por independencia.', art: 'Art. 56'},
+      {txt: 'La administración de bienes comunes esenciales corresponde a la persona jurídica.', resp: true, explain: 'Los bienes comunes esenciales son responsabilidad del conjunto.', art: 'Art. 19 y 32'},
+      {txt: 'La asamblea necesita el voto del 70% para desafectar bienes comunes no esenciales.', resp: true, explain: 'Requiere mayoría calificada y autorización municipal.', art: 'Art. 20'},
+      {txt: 'El administrador puede ser persona jurídica representada por su representante legal.', resp: true, explain: 'Puede ser persona jurídica según la ley.', art: 'Art. 51'},
+      {txt: 'Los propietarios pagan expensas solo si ocupan la unidad.', resp: false, explain: 'La obligación de contribuir aplica aunque no se ocupe.', art: 'Art. 29'},
+      {txt: 'La asamblea es el órgano que representa la dirección de la persona jurídica.', resp: true, explain: 'La dirección corresponde a la asamblea, consejo y administrador.', art: 'Art. 36'},
+      {txt: 'La asamblea puede modificar el reglamento de propiedad horizontal con mayoría calificada.', resp: true, explain: 'Debe cumplir los quórums exigidos.', art: 'Art. 40'},
+      {txt: 'El comité de convivencia puede imponer sanciones económicas.', resp: false, explain: 'No puede imponer sanciones pecuniarias.', art: 'Art. 60'}
+    ];
+
+    let preguntas = [];
+    let indice = 0;
+    let aciertos = 0;
+    let errores = 0;
+    const TOTAL_PREG = 21;
+    let feedbackTimer = null;
+
+    const txtPregunta = document.getElementById('texto-pregunta');
+    const indiceDOM = document.getElementById('indice');
+    const totalDOM = document.getElementById('total');
+    const aciertosDOM = document.getElementById('aciertos');
+    const erroresDOM = document.getElementById('errores');
+    const feedback = document.getElementById('feedback');
+    const btnV = document.getElementById('btn-verdadero');
+    const btnF = document.getElementById('btn-falso');
+    const panelResultados = document.getElementById('panel-resultados');
+    const panelJuego = document.getElementById('panel-juego');
+    const btnFinalizar = document.getElementById('btn-finalizar');
+    const btnReiniciar = document.getElementById('btn-reiniciar');
+    const volver = document.getElementById('volver');
+    const btnSalir = document.getElementById('btn-salir');
+    const panelSalida = document.getElementById('panel-salida');
+    const salirCerrar = document.getElementById('salir-cerrar');
+
+    function iniciar(){
+      clearFeedbackTimer();
+      hideAllPanels();
+      panelJuego.classList.remove('d-none');
+      const maxPreg = Math.min(TOTAL_PREG, banco.length);
+      preguntas = shuffle([...banco]).slice(0, maxPreg);
+      indice = 0; aciertos = 0; errores = 0;
+      totalDOM.innerText = preguntas.length;
+      actualizarMarcadores();
+      cargar();
+    }
+
+    function cargar(){
+      if(indice >= preguntas.length){mostrarResultados();return;}
+      const p = preguntas[indice];
+      txtPregunta.innerText = p.txt;
+      indiceDOM.innerText = indice + 1;
+      feedback.innerHTML = '';
+      habilitar(true);
+    }
+
+    function responder(valor){
+      habilitar(false);
+      clearFeedbackTimer();
+      const p = preguntas[indice];
+      const correcto = (valor === p.resp);
+      if(correcto){aciertos++;feedback.innerHTML=`<div class='alert alert-success p-2'>¡Correcto! ${p.explain}<div class='small-muted'>Referencia: ${p.art}</div></div>`;}else{errores++;feedback.innerHTML=`<div class='alert alert-danger p-2'>Incorrecto. ${p.explain}<div class='small-muted'>Referencia: ${p.art}</div></div>`;}
+      actualizarMarcadores();indice++;
+      feedbackTimer=setTimeout(()=>{feedback.innerHTML='';cargar();},5000);
+    }
+
+    function habilitar(flag){btnV.disabled=!flag;btnF.disabled=!flag;}
+    function actualizarMarcadores(){aciertosDOM.innerText=aciertos;erroresDOM.innerText=errores;}
+
+    btnV.onclick=()=>responder(true);
+    btnF.onclick=()=>responder(false);
+    btnFinalizar.onclick=()=>{clearFeedbackTimer();mostrarResultados();};
+    btnReiniciar.onclick=()=>{clearFeedbackTimer();iniciar();};
+    volver.onclick=()=>{clearFeedbackTimer();iniciar();window.scrollTo({top:0,behavior:'smooth'});};
+    btnSalir.onclick=()=>{clearFeedbackTimer();hideAllPanels();panelSalida.classList.remove('d-none');};
+    salirCerrar.onclick=()=>{alert('Gracias por jugar. ¡Hasta pronto!');hideAllPanels();};
+
+    let chart=null;
+    function mostrarResultados(){
+      hideAllPanels();panelResultados.classList.remove('d-none');
+      const total=aciertos+errores||1;const porc=Math.round((aciertos/total)*100);
+      document.getElementById('resumen').innerText=`Aciertos: ${aciertos} — Errores: ${errores} — Porcentaje: ${porc}%`;
+      const ctx=document.getElementById('grafica').getContext('2d');if(chart)chart.destroy();
+      chart=new Chart(ctx,{
+        type:'pie',
+        data:{
+          labels:[`Aciertos (${aciertos})`,`Errores (${errores})`],
+          datasets:[{
+            data:[aciertos,errores],
+            backgroundColor:['#b6e7b0','#f7b6b6'],
+            borderColor:['#66bb6a','#e57373'],
+            borderWidth:2
+          }]
+        },
+        options:{
+          responsive: true,
+          maintainAspectRatio: true,
+          plugins:{
+            legend:{
+              position:'bottom',
+              labels: {
+                font: {
+                  size: 14
+                }
+              }
+            },
+            tooltip:{
+              enabled:true
+            },
+            // Mostrar valores dentro de la gráfica
+            datalabels: {
+              display: true,
+              color: '#000',
+              font: {
+                weight: 'bold',
+                size: 14
+              },
+              formatter: (value, ctx) => {
+                let sum = ctx.dataset.data.reduce((a, b) => a + b, 0);
+                let percentage = (value * 100 / sum).toFixed(1) + '%';
+                return percentage;
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function hideAllPanels(){panelJuego.classList.add('d-none');panelResultados.classList.add('d-none');panelSalida.classList.add('d-none');}
+    function clearFeedbackTimer(){if(feedbackTimer){clearTimeout(feedbackTimer);feedbackTimer=null;}feedback.innerHTML='';}
+
+    function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+    iniciar();
+  </script>
+</body>
+</html>
